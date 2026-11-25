@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}New Customer Bill{% endblock %}
+{% block header %}Create Customer Bill{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <form method="POST" action="{{ url_for('invoice_create') }}" id="invoiceForm">
+            <!-- Header bar -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h4 class="fw-bold mb-0">New Customer Bill</h4>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('invoices') }}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary shadow-sm"><i class="bi bi-check2-circle"></i> Save Customer Bill</button>
+                </div>
+            </div>
+
+            <!-- Parameters Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4">
+                    <h6 class="fw-bold text-secondary text-uppercase mb-3" style="font-size: 0.75rem;">1. Customer &amp; Billing Details</h6>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold">Select Customer / Shopper <span class="text-danger">*</span></label>
+                            <select name="client_id" class="form-select" required>
+                                <option value="">-- Choose Customer / Shopper --</option>
+                                {% for c in customers %}
+                                    <option value="{{ c.customer_id }}">{{ c.name }} ({{ c.phone or c.email }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label class="form-label small fw-semibold">Bill / Receipt Number <span class="text-danger">*</span></label>
+                            <input type="text" name="invoice_number" class="form-control" value="{{ next_invoice_number }}" required>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold">Bill Date <span class="text-danger">*</span></label>
+                            <input type="date" name="invoice_date" class="form-control" value="{{ today_date }}" required>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold">Payment Due Date <span class="text-danger">*</span></label>
+                            <input type="date" name="due_date" class="form-control" value="{{ due_date }}" required>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small fw-semibold">Payment Status <span class="text-danger">*</span></label>
+                            <select name="status" class="form-select" required>
+                                <option value="Paid" selected>Paid (Counter Settled)</option>
+                                <option value="Sent">Sent (Home Delivery COD)</option>
+                                <option value="Unpaid">Unpaid (Credit Account)</option>
+                                <option value="Draft">Draft</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom">
+                    <h6 class="fw-bold mb-0">2. Purchased Items</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addRow()"><i class="bi bi-plus-lg"></i> Add Item</button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0" id="itemsTable">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 45%;">Supermarket Item / Product</th>
+                                    <th style="width: 15%;" class="text-end">Quantity</th>
+                                    <th style="width: 20%;" class="text-end">Unit Price (Rs.)</th>
+                                    <th style="width: 15%;" class="text-end">Total (Rs.)</th>
+                                    <th style="width: 5%;"></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="item-row">
+                                    <td>
+                                        <select name="item_name[]" class="form-select form-select-sm" required onchange="populatePrice(this)">
+                                            <option value="">-- Choose Product --</option>
+                                            {% for p in products %}
+                                            <option value="{{ p.name }}" data-price="{{ '%.2f'|format(p.unit_price) }}" data-stock="{{ p.stock }}">{{ p.name }} ({{ p.stock }})</option>
+                                            {% endfor %}
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="1" min="1" name="quantity[]" class="form-control form-control-sm text-end qty-input" value="1" required oninput="calculateTotals()">
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0" name="unit_price[]" class="form-control form-control-sm text-end price-input" value="0.00" readonly oninput="calculateTotals()">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control form-control-sm text-end bg-light row-total" readonly value="0.00">
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeRow(this)"><i class="bi bi-trash"></i></button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <template id="rowTemplate">
+                            <tr class="item-row">
+                                <td>
+                                    <select name="item_name[]" class="form-select form-select-sm" required onchange="populatePrice(this)">
+                                        <option value="">-- Choose Product --</option>
+                                        {% for p in products %}
+                                        <option value="{{ p.name }}" data-price="{{ '%.2f'|format(p.unit_price) }}" data-stock="{{ p.stock }}">{{ p.name }} ({{ p.stock }})</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" step="1" min="1" name="quantity[]" class="form-control form-control-sm text-end qty-input" value="1" required oninput="calculateTotals()">
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="unit_price[]" class="form-control form-control-sm text-end price-input" value="0.00" readonly oninput="calculateTotals()">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm text-end bg-light row-total" readonly value="0.00">
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger border-0" onclick="removeRow(this)"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        </template>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calculations Summary & Notes -->
+            <div class="row g-4 mb-4">
+                <div class="col-12 col-md-7">
+                    <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                        <label class="form-label small fw-semibold text-secondary">Notes &amp; Terms</label>
+                        <textarea name="notes" class="form-control" rows="4">Thank you for your purchase!</textarea>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <div class="card border-0 shadow-sm rounded-4 p-4">
+                        <h6 class="fw-bold mb-3">Bill Summary</h6>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Subtotal:</span>
+                            <span class="fw-semibold">Rs. <span id="subtotalDisplay">0.00</span></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="text-muted">Discount (%):</span>
+                            <input type="number" step="0.5" min="0" max="100" name="discount_rate" id="discountRate" class="form-control form-control-sm text-end w-25" value="0.0" oninput="calculateTotals()">
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="text-muted">Discount Amount:</span>
+                            <span class="fw-semibold text-success">- Rs. <span id="discountDisplay">0.00</span></span>
+                        </div>
+                        <hr>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="fw-bold fs-5 text-dark">Grand Total:</span>
+                            <span class="fw-bold fs-4 text-primary">Rs. <span id="grandTotalDisplay">0.00</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function calculateTotals() {
+    let subtotal = 0;
+    const rows = document.querySelectorAll('#itemsTable tbody tr.item-row');
+    rows.forEach(row => {
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        const total = Math.round(qty * price * 100) / 100;
+        row.querySelector('.row-total').value = total.toFixed(2);
+        subtotal += total;
+    });
+
+    const discountRate = parseFloat(document.getElementById('discountRate').value) || 0;
+    const discountAmount = Math.round(subtotal * (discountRate / 100) * 100) / 100;
+    const grandTotal = Math.max(0, Math.round((subtotal - discountAmount) * 100) / 100);
+
+    document.getElementById('subtotalDisplay').textContent = subtotal.toFixed(2);
+    document.getElementById('discountDisplay').textContent = discountAmount.toFixed(2);
+    document.getElementById('grandTotalDisplay').textContent = grandTotal.toFixed(2);
+}
+
+function populatePrice(select) {
+    const priceInput = select.closest('tr').querySelector('.price-input');
+    const selectedOption = select.options[select.selectedIndex];
+    const price = selectedOption.getAttribute('data-price') || '0.00';
+    priceInput.value = parseFloat(price).toFixed(2);
+    calculateTotals();
+}
+
+function addRow(){
+    const tbody = document.querySelector('#itemsTable tbody');
+    const template = document.getElementById('rowTemplate');
+    const clone = template.content.cloneNode(true);
+    tbody.appendChild(clone);
+    calculateTotals();
+}
+
+function removeRow(btn) {
+    const rows = document.querySelectorAll('#itemsTable tbody tr.item-row');
+    if (rows.length > 1) {
+        btn.closest('tr').remove();
+        calculateTotals();
+    } else {
+        alert('An invoice must have at least one line item.');
+    }
+}
+</script>
+{% endblock %}

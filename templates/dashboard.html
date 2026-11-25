@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block header %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Dashboard</h4>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('invoice_create') }}" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
+            <i class="bi bi-plus-circle"></i> New Customer Bill
+        </a>
+    </div>
+</div>
+
+<!-- 6 Core Statistic Overview Cards -->
+<div class="row g-3 mb-4">
+    <!-- 1. Revenue Collected -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Revenue Collected</div>
+                <h3 class="fw-bold text-dark mt-1 mb-0">Rs. {{ "%.2f"|format(stats.sales_amount) }}</h3>
+            </div>
+            <div class="stat-icon bg-sales"><i class="bi bi-cash-stack"></i></div>
+        </div>
+    </div>
+
+    <!-- 2. Total Invoices -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Total Invoices</div>
+                <h3 class="fw-bold text-dark mt-1 mb-0">{{ stats.total_invoices }}</h3>
+            </div>
+            <div class="stat-icon bg-invoices"><i class="bi bi-receipt"></i></div>
+        </div>
+    </div>
+
+    <!-- 3. Pending Bills -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Pending Bills</div>
+                <h3 class="fw-bold text-dark mt-1 mb-0">Rs. {{ "%.2f"|format(stats.pending_amount) }}</h3>
+            </div>
+            <div class="stat-icon bg-pending"><i class="bi bi-clock-history"></i></div>
+        </div>
+    </div>
+
+    <!-- 4. Overdue Amount -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Overdue Amount</div>
+                <h3 class="fw-bold text-danger mt-1 mb-0">Rs. {{ "%.2f"|format(stats.due_amount) }}</h3>
+            </div>
+            <div class="stat-icon bg-due"><i class="bi bi-exclamation-octagon"></i></div>
+        </div>
+    </div>
+
+    <!-- 5. Products in Stock -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Products in Stock</div>
+                <h3 class="fw-bold text-dark mt-1 mb-0">{{ stats.total_products }}</h3>
+            </div>
+            <div class="stat-icon bg-products"><i class="bi bi-bag-fill"></i></div>
+        </div>
+    </div>
+
+    <!-- 6. Active Customers -->
+    <div class="col-12 col-sm-6 col-xl-4">
+        <div class="stat-card d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small fw-semibold text-uppercase">Active Customers</div>
+                <h3 class="fw-bold text-dark mt-1 mb-0">{{ stats.total_customers }}</h3>
+            </div>
+            <div class="stat-icon bg-customers"><i class="bi bi-people"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Invoices Table + Status Chart Row -->
+<div class="row g-4 mb-4">
+
+    <!-- Left: Recent Invoices Table -->
+    <div class="col-12 col-xl-8">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white py-3 px-4 d-flex justify-content-between align-items-center border-bottom">
+                <h6 class="fw-bold mb-0">Recent Customer Bills</h6>
+                <a href="{{ url_for('invoices') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Bill #</th>
+                            <th>Customer</th>
+                            <th>Date</th>
+                            <th>Due Date</th>
+                            <th class="text-end">Grand Total</th>
+                            <th class="text-center">Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for inv in recent_invoices %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('invoice_view', invoice_id=inv.invoice_id) }}" class="fw-bold text-decoration-none">
+                                    {{ inv.invoice_number }}
+                                </a>
+                            </td>
+                            <td>
+                                <div class="fw-semibold">{{ inv.customer_name }}</div>
+                            </td>
+                            <td class="small text-muted">{{ inv.invoice_date }}</td>
+                            <td class="small text-muted">{{ inv.due_date }}</td>
+                            <td class="text-end fw-bold">Rs. {{ "%.2f"|format(inv.grand_total) }}</td>
+                            <td class="text-center">
+                                <span class="badge-status badge-{{ inv.status|lower }}">{{ inv.status }}</span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('invoice_view', invoice_id=inv.invoice_id) }}" class="btn btn-sm btn-light" title="View Bill">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-4 text-muted">No customer bills recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div><!-- /col left -->
+
+    <!-- Right: Invoice Status Doughnut Chart -->
+    <div class="col-12 col-xl-4">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white py-3 px-4 border-bottom">
+                <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Invoice Status Breakdown</h6>
+            </div>
+            <div class="card-body d-flex flex-column align-items-center justify-content-center py-4">
+                <div style="position:relative; width:220px; height:220px;">
+                    <canvas id="statusDoughnut"></canvas>
+                </div>
+                <!-- Legend -->
+                <div class="mt-4 w-100 px-2">
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="d-flex align-items-center gap-2 small fw-semibold">
+                            <span style="width:12px;height:12px;border-radius:3px;background:#16a34a;display:inline-block;"></span> Paid
+                        </span>
+                        <span class="badge bg-success-subtle text-success rounded-pill fw-bold">{{ chart_data.paid }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="d-flex align-items-center gap-2 small fw-semibold">
+                            <span style="width:12px;height:12px;border-radius:3px;background:#0ea5e9;display:inline-block;"></span> Sent
+                        </span>
+                        <span class="badge bg-info-subtle text-info rounded-pill fw-bold">{{ chart_data.sent }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <span class="d-flex align-items-center gap-2 small fw-semibold">
+                            <span style="width:12px;height:12px;border-radius:3px;background:#f59e0b;display:inline-block;"></span> Unpaid
+                        </span>
+                        <span class="badge bg-warning-subtle text-warning rounded-pill fw-bold">{{ chart_data.pending }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center py-2">
+                        <span class="d-flex align-items-center gap-2 small fw-semibold">
+                            <span style="width:12px;height:12px;border-radius:3px;background:#ef4444;display:inline-block;"></span> Overdue
+                        </span>
+                        <span class="badge bg-danger-subtle text-danger rounded-pill fw-bold">{{ chart_data.overdue }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div><!-- /col right -->
+
+</div><!-- /row -->
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js via CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+    const ctx = document.getElementById('statusDoughnut');
+    if (!ctx) return;
+    const paid    = {{ chart_data.paid }};
+    const sent    = {{ chart_data.sent }};
+    const pending = {{ chart_data.pending }};
+    const overdue = {{ chart_data.overdue }};
+    const total   = paid + sent + pending + overdue;
+
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Paid', 'Sent', 'Unpaid', 'Overdue'],
+            datasets: [{
+                data: [paid, sent, pending, overdue],
+                backgroundColor: ['#16a34a', '#0ea5e9', '#f59e0b', '#ef4444'],
+                hoverBackgroundColor: ['#15803d', '#0284c7', '#d97706', '#dc2626'],
+                borderWidth: 2,
+                borderColor: '#fff',
+                hoverBorderColor: '#fff',
+            }]
+        },
+        options: {
+            responsive: false,
+            cutout: '72%',
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const val = ctx.parsed;
+                            const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                            return ` ${ctx.label}: ${val} (${pct}%)`;
+                        }
+                    }
+                }
+            }
+        }
+    });
+})();
+</script>
+{% endblock %}

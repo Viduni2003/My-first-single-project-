@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Customers{% endblock %}
+{% block header %}Customers{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">Customers</h4>
+    </div>
+    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm"
+            data-bs-toggle="modal" data-bs-target="#addCustomerModal">
+        <i class="bi bi-person-plus"></i> Add Customer
+    </button>
+</div>
+
+<!-- Customers Table -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Customer Name</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>City</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in customers %}
+                <tr>
+                    <td class="fw-bold text-dark">{{ c.name }}</td>
+                    <td><a href="mailto:{{ c.email }}" class="text-decoration-none text-muted">{{ c.email }}</a></td>
+                    <td class="text-muted small">{{ c.phone or 'N/A' }}</td>
+                    <td class="text-muted small">{{ c.city or '' }}{% if c.city and c.country %}, {% endif %}{{ c.country or '' }}</td>
+                    <td class="text-end">
+                        <!-- Edit Button -->
+                        <button type="button"
+                                class="btn btn-sm btn-light text-primary me-1"
+                                title="Edit Customer"
+                                data-bs-toggle="modal"
+                                data-bs-target="#editCustomerModal{{ c.customer_id }}">
+                            <i class="bi bi-pencil-square"></i>
+                        </button>
+                        <!-- Delete Button -->
+                        <a href="{{ url_for('customer_delete', customer_id=c.customer_id) }}"
+                           class="btn btn-sm btn-light text-danger"
+                           onclick="return confirm('Delete customer {{ c.name }}?');"
+                           title="Delete">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </td>
+                </tr>
+
+                <!-- Edit Customer Modal -->
+                <div class="modal fade" id="editCustomerModal{{ c.customer_id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0 shadow">
+                            <form method="POST" action="{{ url_for('customer_edit', customer_id=c.customer_id) }}">
+                                <div class="modal-header border-bottom-0 pb-0">
+                                    <h5 class="modal-title fw-bold">
+                                        <i class="bi bi-pencil-square me-2 text-primary"></i>Edit Customer
+                                    </h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body py-3">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Customer Name <span class="text-danger">*</span></label>
+                                        <input type="text" name="name" class="form-control" value="{{ c.name }}" placeholder="Customer Name" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                                        <input type="email" name="email" class="form-control" value="{{ c.email }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Phone Number</label>
+                                        <input type="text" name="phone" class="form-control" value="{{ c.phone or '' }}" placeholder="077-1234567">
+                                    </div>
+                                    <div class="row g-2 mb-3">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">City</label>
+                                            <input type="text" name="city" class="form-control" value="{{ c.city or '' }}" placeholder="Colombo">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-semibold">Country</label>
+                                            <input type="text" name="country" class="form-control" value="{{ c.country or 'Sri Lanka' }}">
+                                        </div>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Address</label>
+                                        <textarea name="address" class="form-control" rows="2" placeholder="Address">{{ c.address or '' }}</textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-top-0 pt-0">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="bi bi-check-lg me-1"></i>Save Changes
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <!-- /Edit Customer Modal -->
+
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center py-5 text-muted">
+                        No customers registered yet. Click <strong>Add Customer</strong> to add one!
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Customer Modal -->
+<div class="modal fade" id="addCustomerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" action="{{ url_for('customer_add') }}">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold">Register Customer</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Customer Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="Customer Name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" placeholder="customer@example.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Phone Number</label>
+                        <input type="text" name="phone" class="form-control" placeholder="077-1234567">
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">City</label>
+                            <input type="text" name="city" class="form-control" placeholder="Colombo">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Country</label>
+                            <input type="text" name="country" class="form-control" value="Sri Lanka">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Address</label>
+                        <textarea name="address" class="form-control" rows="2" placeholder="Address"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
