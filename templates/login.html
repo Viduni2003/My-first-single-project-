@@ -316,26 +316,17 @@
                 <div class="demo-box mt-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.725rem;">Quick Demo Fill</span>
-                        <span class="badge bg-light text-secondary border small">1-Click</span>
+                        <span class="badge bg-light text-secondary border small">RBAC Roles</span>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill" onclick="document.getElementById('username').value='admin'; document.getElementById('password').value='admin123';">
+                        <button type="button" class="btn btn-sm btn-outline-danger flex-fill" onclick="document.getElementById('username').value='admin'; document.getElementById('password').value='admin123';">
                             <i class="bi bi-shield-lock me-1"></i> Admin
                         </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" onclick="document.getElementById('username').value='staff'; document.getElementById('password').value='password123';">
-                            <i class="bi bi-person me-1"></i> Staff
+                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill" onclick="document.getElementById('username').value='owner'; document.getElementById('password').value='owner123';">
+                            <i class="bi bi-briefcase me-1"></i> Owner
                         </button>
-                    </div>
-                </div>
-
-            </div>
-        </div>
-                    <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-primary flex-fill" onclick="document.getElementById('username').value='admin'; document.getElementById('password').value='admin123';">
-                            <i class="bi bi-shield-lock me-1"></i> Admin
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary flex-fill" onclick="document.getElementById('username').value='staff'; document.getElementById('password').value='password123';">
-                            <i class="bi bi-person me-1"></i> Staff
+                        <button type="button" class="btn btn-sm btn-outline-success flex-fill" onclick="document.getElementById('username').value='cashier'; document.getElementById('password').value='cashier123';">
+                            <i class="bi bi-cart-check me-1"></i> Cashier
                         </button>
                     </div>
                 </div>

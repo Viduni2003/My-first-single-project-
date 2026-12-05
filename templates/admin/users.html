@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}User Management{% endblock %}
+{% block header %}User Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">System Users &amp; Roles</h4>
+        <small class="text-muted">Create Shop Owner or Cashier accounts, edit details, toggle status, or reset passwords</small>
+    </div>
+    <button type="button" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#createUserModal">
+        <i class="bi bi-person-plus-fill"></i> Create User
+    </button>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th class="text-center">Account Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td class="text-muted small">#{{ u.user_id }}</td>
+                    <td class="fw-bold text-dark">
+                        {{ u.full_name }}
+                        {% if u.user_id == current_user.user_id %}
+                            <span class="badge bg-info-subtle text-info ms-1">You</span>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ u.username }}</code></td>
+                    <td class="text-muted small">{{ u.email }}</td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                            <span class="badge bg-danger-subtle text-danger rounded-pill px-3">admin</span>
+                        {% elif u.role == 'owner' %}
+                            <span class="badge bg-primary-subtle text-primary rounded-pill px-3">owner</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success rounded-pill px-3">cashier</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-center">
+                        {% if u.is_active %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3">Active</span>
+                        {% else %}
+                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill px-3">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            <!-- Edit User -->
+                            <button type="button" class="btn btn-sm btn-light text-primary" title="Edit User" data-bs-toggle="modal" data-bs-target="#editUserModal{{ u.user_id }}">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+
+                            <!-- Reset Password -->
+                            <button type="button" class="btn btn-sm btn-light text-warning" title="Reset Password" data-bs-toggle="modal" data-bs-target="#resetPwModal{{ u.user_id }}">
+                                <i class="bi bi-key-fill"></i>
+                            </button>
+
+                            <!-- Activate / Deactivate -->
+                            {% if u.user_id != current_user.user_id %}
+                            <form method="POST" action="{{ url_for('admin_user_toggle_status', user_id=u.user_id) }}" class="d-inline">
+                                {% if u.is_active %}
+                                    <button type="submit" class="btn btn-sm btn-light text-danger" title="Deactivate Account" onclick="return confirm('Deactivate user {{ u.username }}?');">
+                                        <i class="bi bi-person-slash"></i>
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-sm btn-light text-success" title="Activate Account">
+                                        <i class="bi bi-person-check"></i>
+                                    </button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+
+                <!-- Edit User Modal -->
+                <div class="modal fade" id="editUserModal{{ u.user_id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0 shadow">
+                            <form method="POST" action="{{ url_for('admin_user_edit', user_id=u.user_id) }}">
+                                <div class="modal-header border-bottom-0 pb-0">
+                                    <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2 text-primary"></i>Edit User: {{ u.username }}</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body py-3">
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                                        <input type="text" name="full_name" class="form-control" value="{{ u.full_name }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Username <span class="text-danger">*</span></label>
+                                        <input type="text" name="username" class="form-control" value="{{ u.username }}" required>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                                        <input type="email" name="email" class="form-control" value="{{ u.email }}" required>
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">Role</label>
+                                        <select name="role" class="form-select" {% if u.user_id == current_user.user_id %}disabled{% endif %}>
+                                            <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin (System Management)</option>
+                                            <option value="owner" {% if u.role == 'owner' %}selected{% endif %}>Shop Owner (Business &amp; Inventory)</option>
+                                            <option value="cashier" {% if u.role == 'cashier' %}selected{% endif %}>Cashier (POS Only)</option>
+                                        </select>
+                                        {% if u.user_id == current_user.user_id %}
+                                            <input type="hidden" name="role" value="{{ u.role }}">
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-top-0 pt-0">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reset Password Modal -->
+                <div class="modal fade" id="resetPwModal{{ u.user_id }}" tabindex="-1">
+                    <div class="modal-dialog modal-dialog-centered">
+                        <div class="modal-content rounded-4 border-0 shadow">
+                            <form method="POST" action="{{ url_for('admin_user_reset_password', user_id=u.user_id) }}">
+                                <div class="modal-header border-bottom-0 pb-0">
+                                    <h5 class="modal-title fw-bold"><i class="bi bi-key-fill me-2 text-warning"></i>Reset Password</h5>
+                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                </div>
+                                <div class="modal-body py-3">
+                                    <p class="text-muted small mb-3">Set a new password for <strong>{{ u.full_name }}</strong> (<code>{{ u.username }}</code>).</p>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold">New Password <span class="text-danger">*</span></label>
+                                        <input type="password" name="new_password" class="form-control" minlength="4" placeholder="Minimum 4 characters" required>
+                                    </div>
+                                </div>
+                                <div class="modal-footer border-top-0 pt-0">
+                                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-warning text-dark fw-semibold">Update Password</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal fade" id="createUserModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <form method="POST" action="{{ url_for('admin_user_create') }}">
+                <div class="modal-header border-bottom-0 pb-0">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-person-plus-fill me-2 text-primary"></i>Create New Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Full Name <span class="text-danger">*</span></label>
+                        <input type="text" name="full_name" class="form-control" placeholder="e.g. Nimal Silva" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Username <span class="text-danger">*</span></label>
+                        <input type="text" name="username" class="form-control" placeholder="e.g. nimal_pos" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Email <span class="text-danger">*</span></label>
+                        <input type="email" name="email" class="form-control" placeholder="nimal@invoicepro.com" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Assign Role <span class="text-danger">*</span></label>
+                        <select name="role" class="form-select" required>
+                            <option value="cashier" selected>Cashier (POS Billing Only)</option>
+                            <option value="owner">Shop Owner (Inventory, Invoices &amp; Financial Reports)</option>
+                        </select>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Initial Password <span class="text-danger">*</span></label>
+                        <input type="password" name="password" class="form-control" minlength="4" placeholder="Minimum 4 characters" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

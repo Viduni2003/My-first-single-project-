@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}403 Access Denied{% endblock %}
+{% block header %}Access Denied{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 text-center p-5">
+            <div class="mb-3">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger" style="width: 72px; height: 72px; font-size: 2rem;">
+                    <i class="bi bi-shield-exclamation"></i>
+                </span>
+            </div>
+            <h2 class="fw-bold text-dark mb-2">403 &mdash; Forbidden</h2>
+            <p class="text-muted mb-4">
+                Your current role (<strong>{{ current_user.role_label }}</strong>) does not have permission to access this resource.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{{ dashboard_url or role_home_url }}" class="btn btn-primary px-4">
+                    <i class="bi bi-arrow-left me-1"></i> Return to My Dashboard
+                </a>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-box-arrow-right me-1"></i> Switch Account
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

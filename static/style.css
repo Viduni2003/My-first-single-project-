@@ -138,7 +138,7 @@ body {
 .badge-unpaid { background-color: #fef3c7; color: #92400e; }
 .badge-overdue { background-color: #fee2e2; color: #991b1b; }
 .badge-draft { background-color: #f1f5f9; color: #475569; }
-.badge-cancelled { background-color: #e2e8f0; color: #334155; }
+.badge-void, .badge-cancelled { background-color: #e2e8f0; color: #334155; text-decoration: line-through; }
 
 /* ------------------------------------------------------------
    Printable Invoice Paper View

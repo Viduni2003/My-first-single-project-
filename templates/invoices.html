@@ -1,16 +1,14 @@
 {% extends "base.html" %}
 
-{% block title %}Sales Invoices / Customer Bills{% endblock %}
-{% block header %}Customer Bills{% endblock %}
+{% block title %}Invoice Management{% endblock %}
+{% block header %}Invoice Management{% endblock %}
 
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
     <div>
-        <h4 class="fw-bold mb-0">Sales Invoices / Customer Bills</h4>
+        <h4 class="fw-bold mb-0">All Customer Bills &amp; Invoices</h4>
+        <small class="text-muted">View all generated bills, update payment status, or void cancelled transactions</small>
     </div>
-    <a href="{{ url_for('invoice_create') }}" class="btn btn-primary d-inline-flex align-items-center gap-1 shadow-sm">
-        <i class="bi bi-plus-lg"></i> New Customer Bill
-    </a>
 </div>
 
 <!-- Search & Status Filter Card -->
@@ -21,10 +19,9 @@
                 <div class="d-flex flex-wrap gap-1">
                     <a href="{{ url_for('invoices') }}" class="btn btn-sm {% if not current_status %}btn-dark{% else %}btn-light{% endif %} rounded-pill px-3">All Bills</a>
                     <a href="{{ url_for('invoices', status='Paid') }}" class="btn btn-sm {% if current_status == 'Paid' %}btn-success{% else %}btn-light{% endif %} rounded-pill px-3">Paid</a>
-                    <a href="{{ url_for('invoices', status='Sent') }}" class="btn btn-sm {% if current_status == 'Sent' %}btn-info text-white{% else %}btn-light{% endif %} rounded-pill px-3">Sent</a>
                     <a href="{{ url_for('invoices', status='Unpaid') }}" class="btn btn-sm {% if current_status == 'Unpaid' %}btn-warning text-dark{% else %}btn-light{% endif %} rounded-pill px-3">Unpaid</a>
                     <a href="{{ url_for('invoices', status='Overdue') }}" class="btn btn-sm {% if current_status == 'Overdue' %}btn-danger{% else %}btn-light{% endif %} rounded-pill px-3">Overdue</a>
-                    <a href="{{ url_for('invoices', status='Draft') }}" class="btn btn-sm {% if current_status == 'Draft' %}btn-secondary{% else %}btn-light{% endif %} rounded-pill px-3">Draft</a>
+                    <a href="{{ url_for('invoices', status='Void') }}" class="btn btn-sm {% if current_status == 'Void' %}btn-secondary{% else %}btn-light{% endif %} rounded-pill px-3">Void</a>
                 </div>
             </div>
 
@@ -49,6 +46,7 @@
                 <tr>
                     <th>Bill #</th>
                     <th>Customer</th>
+                    <th>Cashier</th>
                     <th>Date</th>
                     <th>Due Date</th>
                     <th class="text-end">Subtotal</th>
@@ -69,6 +67,7 @@
                     <td>
                         <div class="fw-semibold text-dark">{{ inv.customer_name }}</div>
                     </td>
+                    <td class="text-muted small">{{ inv.cashier_username or 'system' }}</td>
                     <td class="text-muted small">{{ inv.invoice_date }}</td>
                     <td class="small text-muted">{{ inv.due_date }}</td>
                     <td class="text-end text-muted small">Rs. {{ "%.2f"|format(inv.subtotal) }}</td>
@@ -82,6 +81,7 @@
                             <a href="{{ url_for('invoice_view', invoice_id=inv.invoice_id) }}" class="btn btn-light" title="View / Print Bill">
                                 <i class="bi bi-eye"></i>
                             </a>
+                            {% if inv.status != 'Void' %}
                             <div class="dropdown d-inline">
                                 <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" title="Change Status">
                                     <i class="bi bi-tag"></i>
@@ -93,7 +93,13 @@
                                     <li><a class="dropdown-item text-danger" href="{{ url_for('invoice_status', invoice_id=inv.invoice_id, status='Overdue') }}"><i class="bi bi-exclamation-octagon me-1"></i> Overdue</a></li>
                                 </ul>
                             </div>
-                            <a href="{{ url_for('invoice_delete', invoice_id=inv.invoice_id) }}" class="btn btn-light text-danger" onclick="return confirm('Are you sure you want to delete bill {{ inv.invoice_number }}?');" title="Delete">
+                            <form method="POST" action="{{ url_for('invoice_void', invoice_id=inv.invoice_id) }}" class="d-inline" onsubmit="return confirm('Void bill {{ inv.invoice_number }} and restore item stock?');">
+                                <button type="submit" class="btn btn-light text-secondary" title="Void / Cancel Bill">
+                                    <i class="bi bi-slash-circle"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                            <a href="{{ url_for('invoice_delete', invoice_id=inv.invoice_id) }}" class="btn btn-light text-danger" onclick="return confirm('Permanently delete bill {{ inv.invoice_number }}?');" title="Delete">
                                 <i class="bi bi-trash"></i>
                             </a>
                         </div>
@@ -101,8 +107,8 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="9" class="text-center py-5 text-muted">
-                        No customer bills found. Click <strong>New Customer Bill</strong> to generate one!
+                    <td colspan="10" class="text-center py-5 text-muted">
+                        No customer bills found.
                     </td>
                 </tr>
                 {% endfor %}

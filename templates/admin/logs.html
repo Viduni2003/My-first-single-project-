@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Logs{% endblock %}
+{% block header %}Activity &amp; Audit Logs{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <div>
+        <h4 class="fw-bold mb-0">System Activity &amp; Security Audit Logs</h4>
+        <small class="text-muted">Tracks logins, user management, access denials, and billing operations</small>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3">
+        <div class="row g-2 align-items-center justify-content-between">
+            <div class="col-12 col-md-7">
+                <div class="d-flex flex-wrap gap-1">
+                    <a href="{{ url_for('admin_logs') }}" class="btn btn-sm {% if not role_filter %}btn-dark{% else %}btn-light{% endif %} rounded-pill px-3">All Roles</a>
+                    <a href="{{ url_for('admin_logs', role='admin') }}" class="btn btn-sm {% if role_filter == 'admin' %}btn-danger{% else %}btn-light{% endif %} rounded-pill px-3">Admin</a>
+                    <a href="{{ url_for('admin_logs', role='owner') }}" class="btn btn-sm {% if role_filter == 'owner' %}btn-primary{% else %}btn-light{% endif %} rounded-pill px-3">Owner</a>
+                    <a href="{{ url_for('admin_logs', role='cashier') }}" class="btn btn-sm {% if role_filter == 'cashier' %}btn-success{% else %}btn-light{% endif %} rounded-pill px-3">Cashier</a>
+                </div>
+            </div>
+            <div class="col-12 col-md-5">
+                <form method="GET" action="{{ url_for('admin_logs') }}" class="input-group input-group-sm">
+                    {% if role_filter %}<input type="hidden" name="role" value="{{ role_filter }}">{% endif %}
+                    <input type="text" name="search" class="form-control" placeholder="Search action, user, or details..." value="{{ search_query or '' }}">
+                    <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+                    {% if search_query or role_filter %}
+                        <a href="{{ url_for('admin_logs') }}" class="btn btn-outline-secondary" title="Clear"><i class="bi bi-x"></i></a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Timestamp</th>
+                    <th>User</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                    <th>Details</th>
+                    <th>IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="text-muted">{{ log.log_id }}</td>
+                    <td class="text-muted text-nowrap">{{ log.created_at }}</td>
+                    <td class="fw-semibold">{{ log.username or 'anonymous' }}</td>
+                    <td><span class="badge bg-light text-dark border">{{ log.role or 'guest' }}</span></td>
+                    <td>
+                        <code class="{% if 'UNAUTHORIZED' in log.action or 'FAILED' in log.action or 'BLOCKED' in log.action %}text-danger{% else %}text-primary{% endif %}">
+                            {{ log.action }}
+                        </code>
+                    </td>
+                    <td>{{ log.details }}</td>
+                    <td class="text-muted">{{ log.ip_address or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-muted">No matching audit logs found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

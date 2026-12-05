@@ -1,16 +1,17 @@
 -- ========================================================
--- Invoice Pro - Database Schema (SQL)
--- First-Year Academic Project / Presentation
+-- Invoice Pro - Database Schema (SQL) with RBAC & Audit Logs
 -- ========================================================
 
--- 1. Users Table (System Authentication)
+-- 1. Users Table (System Authentication & RBAC)
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     email TEXT UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     full_name TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'Admin'
+    role TEXT NOT NULL DEFAULT 'cashier' CHECK(role IN ('admin', 'owner', 'cashier')),
+    is_active INTEGER NOT NULL DEFAULT 1,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 2. Customers Table (Clients)
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS products (
     name TEXT NOT NULL,
     sku TEXT,
     unit_price REAL NOT NULL DEFAULT 0.0,
+    cost_price REAL NOT NULL DEFAULT 0.0,
     stock INTEGER NOT NULL DEFAULT 0,
     description TEXT,
     category TEXT DEFAULT 'General',
@@ -51,7 +53,9 @@ CREATE TABLE IF NOT EXISTS invoices (
     grand_total REAL NOT NULL DEFAULT 0.0,
     status TEXT NOT NULL DEFAULT 'Paid',
     notes TEXT,
-    FOREIGN KEY (client_id) REFERENCES customers (customer_id) ON DELETE RESTRICT
+    created_by INTEGER,
+    FOREIGN KEY (client_id) REFERENCES customers (customer_id) ON DELETE RESTRICT,
+    FOREIGN KEY (created_by) REFERENCES users (user_id) ON DELETE SET NULL
 );
 
 -- 5. Invoice Items Table (Line Items)
@@ -89,4 +93,25 @@ CREATE TABLE IF NOT EXISTS feedback (
     comment TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (invoice_id) REFERENCES invoices (invoice_id) ON DELETE SET NULL
+);
+
+-- 8. Audit Logs Table (System Activity & Security Tracking)
+CREATE TABLE IF NOT EXISTS audit_logs (
+    log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    username TEXT,
+    role TEXT,
+    action TEXT NOT NULL,
+    details TEXT,
+    ip_address TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE SET NULL
+);
+
+-- 9. System Settings Table (Admin Configurations)
+CREATE TABLE IF NOT EXISTS system_settings (
+    setting_key TEXT PRIMARY KEY,
+    setting_value TEXT NOT NULL,
+    description TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
